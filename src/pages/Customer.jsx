@@ -233,7 +233,7 @@ export default function Customer() {
           <section className="bx-home-hero">
             <div>
               <span className="bx-home-kicker"><i /> BUKZEX WORKSPACE</span>
-              <h1>Hello, {firstName}. <em>Your wallet, services and activity. Connected.</em></h1>
+              <h1>Hello, {firstName}. <em>Your digital workspace.</em></h1>
               <p>Your balance, your services and your latest purchases. Right where you need them.</p>
               <div className="bx-home-actions">
                 <Link to="/customer/services">Explore services <ArrowRight size={15} /></Link>
@@ -297,15 +297,6 @@ export default function Customer() {
             </div>
           )}
 
-          <Link to="/customer/crypto" className="customer-crypto-promo">
-            <span className="customer-crypto-promo-icon"><Bitcoin size={23} /></span>
-            <span className="customer-crypto-promo-copy">
-              <strong>Crypto wallet</strong>
-              <small>Deposit supported crypto and request a bank withdrawal.</small>
-            </span>
-            <span className="customer-crypto-promo-action">Open wallet <ArrowRight size={16} /></span>
-          </Link>
-
           <section className="customer-dashboard-grid">
 
             <div className="customer-dashboard-card wallet-card">
@@ -325,7 +316,7 @@ export default function Customer() {
               </strong>
 
               <div className="customer-wallet-card-bottom">
-                <span>Secure digital wallet</span>
+                <Link to="/customer/orders">Purchases</Link>
                 <button
                   type="button"
                   onClick={() => {
@@ -349,7 +340,7 @@ export default function Customer() {
                 <span>RECENT ORDERS</span>
               </div>
 
-              <strong>{orders.length}</strong>
+              <strong>{loading ? "—" : orders.length}</strong>
 
               <Link to="/customer/orders">
                 View Orders
@@ -366,10 +357,10 @@ export default function Customer() {
                 <span>YOUR SERVICES</span>
               </div>
 
-              <strong className="customer-stack-value">Active Stack</strong>
+              <strong className="customer-stack-value">My Stack</strong>
 
-              <Link to="/customer/orders">
-                Open Active Stack
+              <Link to="/customer/stack">
+                Manage subscriptions
                 <ArrowRight size={14} />
               </Link>
             </div>
@@ -377,6 +368,15 @@ export default function Customer() {
           </section>
 
 
+
+          <Link to="/customer/crypto" className="customer-crypto-promo">
+            <span className="customer-crypto-promo-icon"><Bitcoin size={23} /></span>
+            <span className="customer-crypto-promo-copy">
+              <strong>Crypto wallet</strong>
+              <small>Deposit supported crypto and request a bank withdrawal.</small>
+            </span>
+            <span className="customer-crypto-promo-action">Open wallet <ArrowRight size={16} /></span>
+          </Link>
 
           <section className="customer-service-preview">
             <div className="customer-section-heading">

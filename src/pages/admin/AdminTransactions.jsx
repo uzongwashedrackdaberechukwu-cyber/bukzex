@@ -247,25 +247,24 @@ export default function AdminTransactions() {
 
       <div className="admin-transactions-card">
         <div className="admin-transactions-table-wrap">
-          <table className="admin-transactions-table">
-            <thead>
-              <tr>
-                <th>Transaction</th>
-                <th>Type</th>
-                <th>Customer</th>
-                <th>Actor</th>
-                <th>Amount</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th></th>
+          <table className="admin-transactions-table bx-responsive-records" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Transaction</th>
+                <th scope="col" role="columnheader">Type</th>
+                <th scope="col" role="columnheader">Customer</th>
+                <th scope="col" role="columnheader">Actor</th>
+                <th scope="col" role="columnheader">Amount</th>
+                <th scope="col" role="columnheader">Date</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader"></th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan="8"
+                <tr role="row">
+                  <td role="cell" colSpan="8"
                     className="admin-transactions-empty"
                   >
                     Loading transactions...
@@ -273,9 +272,8 @@ export default function AdminTransactions() {
                 </tr>
               ) : filteredTransactions.length ===
                 0 ? (
-                <tr>
-                  <td
-                    colSpan="7"
+                <tr role="row">
+                  <td role="cell" colSpan="8"
                     className="admin-transactions-empty"
                   >
                     <ReceiptText size={34} />
@@ -291,8 +289,8 @@ export default function AdminTransactions() {
               ) : (
                 visibleTransactions.map(
                   (transaction) => (
-                    <tr key={transaction.id}>
-                      <td>
+                    <tr role="row" key={transaction.id}>
+                      <td data-label="Transaction" role="cell">
                         <div className="admin-transaction-id">
                           {transaction.id}
                         </div>
@@ -301,7 +299,7 @@ export default function AdminTransactions() {
                         </small>
                       </td>
 
-                      <td>
+                      <td data-label="Type" role="cell">
                         <span
                           className={`admin-transaction-type ${transaction.type}`}
                         >
@@ -320,17 +318,17 @@ export default function AdminTransactions() {
                         </span>
                       </td>
 
-                      <td>
+                      <td data-label="Customer" role="cell">
                         {transaction.customer}
                       </td>
 
-                      <td>
+                      <td data-label="Actor" role="cell">
                         <span className={transaction.adminUid ? "admin-transaction-actor admin" : "admin-transaction-actor"}>
                           {transaction.adminUid ? "Administrator" : "System / customer"}
                         </span>
                       </td>
 
-                      <td>
+                      <td data-label="Amount" role="cell">
                         <strong>
                           {formatMoney(
                             transaction.amount
@@ -338,13 +336,13 @@ export default function AdminTransactions() {
                         </strong>
                       </td>
 
-                      <td>
+                      <td data-label="Date" role="cell">
                         {formatDate(
                           transaction.createdAt
                         )}
                       </td>
 
-                      <td>
+                      <td data-label="Status" role="cell">
                         <span
                           className={`admin-transaction-status ${String(
                             transaction.status
@@ -354,7 +352,7 @@ export default function AdminTransactions() {
                         </span>
                       </td>
 
-                      <td>
+                      <td data-label="Actions" role="cell">
                         <button
                           type="button"
                           className="admin-transaction-view"

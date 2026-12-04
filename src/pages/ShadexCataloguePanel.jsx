@@ -38,6 +38,7 @@ function matchesSearch(item, query) {
     item.category_name,
     item.network_name,
     item.description,
+    item.short_description,
   ]
     .filter(Boolean)
     .join(" ")
@@ -295,10 +296,15 @@ export default function ShadexCataloguePanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [overrides, setOverrides] = useState({});
+  const [pricesLoading, setPricesLoading] = useState(true);
+  const [pricesError, setPricesError] = useState(false);
   const [filters, setFilters] = useState({ serviceId, query: "" });
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("name");
+  const [visibleCount, setVisibleCount] = useState(12);
   const marketplaceSearch =
     filters.serviceId === serviceId ? filters.query : "";
-  const setMarketplaceSearch = (query) => setFilters({ serviceId, query });
+  const setMarketplaceSearch = (query) => { setFilters({ serviceId, query }); setVisibleCount(12); };
 
   useEffect(() => {
     let live = true;
@@ -342,13 +348,14 @@ export default function ShadexCataloguePanel({
         );
         setOverrides({ ...legacy, ...saved });
       })
-      .catch(() => {});
+      .catch(() => { if (live) { setOverrides({}); setPricesError(true); } })
+      .finally(() => { if (live) setPricesLoading(false); });
     return () => {
       live = false;
     };
   }, [serviceId]);
 
-  if (loading)
+  if (loading || pricesLoading)
     return (
       <div className="shadex-catalogue-status">
         <LoaderCircle size={18} className="service-spinner" /> Loading service
@@ -362,6 +369,7 @@ export default function ShadexCataloguePanel({
         <span>{error}</span>
       </div>
     );
+  if (pricesError) return <div className="shadex-catalogue-status error" role="alert"><AlertCircle size={18}/> Prices are temporarily unavailable. Refresh the page to try again.</div>;
   if (!data) return null;
 
   const currency = data.market?.currency || "NGN";
@@ -450,70 +458,29 @@ export default function ShadexCataloguePanel({
             data.products,
             overrides,
           );
-          const products = allProducts.filter((product) =>
-            [
-              product.title,
-              product.name,
-              product.service_name,
-              product.category_name,
-              product.short_description,
-              product.service_slug,
-            ]
-              .filter(Boolean)
-              .join(" ")
-              .toLowerCase()
-              .includes(query),
-          );
-          return (
-            <>
-              <div className="bx-catalogue-result-count" role="status">
-                {products.length} matching subscription
-                {products.length === 1 ? "" : "s"}
-              </div>
-              {products.length ? (
-                expandableList("Digital subscriptions", products, (product) => {
-                  const amount = customerPrice(product.id, overrides);
-                  return (
-                    <SelectableItem
-                      key={product.id}
-                      item={{
-                        id: product.id,
-                        name:
-                          product.title || product.name || "Digital service",
-                        logo_url: product.logo_url || product.image_url,
-                        price: amount,
-                        provider_product_id: product.provider_product_id,
-                        service_slug: product.service_slug,
-                      }}
-                      selectedId={selectedId}
-                      onSelect={onSelect}
-                      availability="ready"
-                      brandName={
-                        product.service_name || product.title || product.name
-                      }
-                    >
-                      <strong>
-                        {publicText(
-                          product.title || product.name || "Digital service",
-                        )}
-                      </strong>
-                      <span>{money(amount)}</span>
-                    </SelectableItem>
-                  );
-                })
-              ) : (
-                <div className="shadex-empty-state">
-                  <span className="shadex-empty-icon">
-                    <Search size={19} />
-                  </span>
-                  <div>
-                    <strong>No matching subscriptions</strong>
-                    <p>Try a different service name or clear your search.</p>
-                  </div>
-                </div>
-              )}
-            </>
-          );
+          const categoryLabel = product => publicText(product.category_name || "Digital subscriptions");
+          const categories = [...new Set(allProducts.map(categoryLabel))].sort();
+          const products = allProducts.filter(product => (category === "all" || categoryLabel(product) === category) && matchesSearch(product, query))
+            .sort((a,b) => sort === "price-low" ? Number(customerPrice(a.id, overrides).amount_minor) - Number(customerPrice(b.id, overrides).amount_minor) : sort === "price-high" ? Number(customerPrice(b.id, overrides).amount_minor) - Number(customerPrice(a.id, overrides).amount_minor) : String(a.title || a.name || "").localeCompare(String(b.title || b.name || "")));
+          return <>
+            <div className="bx-market-controls">
+              <label>Category<select value={category} onChange={e => {setCategory(e.target.value);setVisibleCount(12);}}><option value="all">All categories</option>{categories.map(value => <option key={value}>{value}</option>)}</select></label>
+              <label>Sort by<select value={sort} onChange={e => {setSort(e.target.value);setVisibleCount(12);}}><option value="name">Name A–Z</option><option value="price-low">Price: low first</option><option value="price-high">Price: high first</option></select></label>
+            </div>
+            <div className="bx-catalogue-result-count" role="status">{products.length} matching plans</div>
+            {products.length ? <div className="bx-market-grid">{products.slice(0,visibleCount).map(product => {
+              const amount = customerPrice(product.id, overrides);
+              const title = publicText(product.title || product.name || "Digital service");
+              const duration = product.duration && product.duration_unit ? `${product.duration} ${publicText(String(product.duration_unit))}` : "See plan details";
+              return <article key={product.id} className="bx-market-card">
+                <div className="bx-market-banner"><ServiceBrandMark name={product.service_name || title} logoUrl={product.logo_url || product.image_url} size="large"/><div><strong>{money(amount)}</strong><small>{duration}</small></div></div>
+                <div className="bx-market-body"><small className="bx-market-category">{categoryLabel(product)}</small><h3>{title}</h3>
+                {product.short_description && <p>{publicText(product.short_description)}</p>}
+                <button type="button" className="bx-market-buy" aria-pressed={selectedId === String(product.id)} onClick={() => onSelect({ id: product.id, name: product.title || product.name || "Digital service", logo_url: product.logo_url || product.image_url, price: amount, provider_product_id: product.provider_product_id, service_slug: product.service_slug })}>Choose plan <ArrowUpRight size={15}/></button></div>
+              </article>;
+            })}</div> : <div className="shadex-empty-state"><Search size={20}/><div><strong>No matching subscriptions</strong><p>Change the category or search term.</p><button type="button" onClick={() => {setCategory("all");setMarketplaceSearch("");}}>Clear filters</button></div></div>}
+            {products.length > visibleCount && <button type="button" className="bx-more" onClick={() => setVisibleCount(count => count + 12)}>Show more ({products.length-visibleCount} remaining)</button>}
+          </>;
         })()}
 
       {serviceId === "rental" &&

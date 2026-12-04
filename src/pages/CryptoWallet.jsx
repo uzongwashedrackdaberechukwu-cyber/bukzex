@@ -26,6 +26,7 @@ export default function CryptoWallet() {
   const [activity, setActivity] = useState([]);
   const [balance, setBalance] = useState(0);
   const [route, setRoute] = useState(null);
+  const [assetFilter, setAssetFilter] = useState("all");
   const [amount, setAmount] = useState("");
   const [hash, setHash] = useState("");
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -166,8 +167,9 @@ export default function CryptoWallet() {
         ) : (
           <section className="bx-crypto-panel" id="assets">
             <div className="bx-crypto-panel-title"><div><small>SUPPORTED ASSETS</small><h2>Choose an asset</h2></div><span>● Active routes</span></div>
+            {!loading && assets.length > 0 && <label className="bx-crypto-asset-filter">Filter assets<select value={assetFilter} onChange={event=>setAssetFilter(event.target.value)}><option value="all">All supported assets</option>{assets.map(group=><option key={group[0].asset_code} value={group[0].asset_code}>{group[0].asset_name} ({group[0].asset_code})</option>)}</select></label>}
             {loading ? <p>Loading routes…</p> : assets.length ? <div className="bx-crypto-assets">
-              {assets.map((group) => <article key={group[0].asset_code}>
+              {assets.filter(group=>assetFilter === "all" || group[0].asset_code === assetFilter).map((group) => <article key={group[0].asset_code}>
                 <div className="bx-crypto-asset-title"><b>{symbols[group[0].asset_code] || group[0].asset_code[0]}</b><span><strong>{group[0].asset_name} {group[0].asset_code}</strong><small>{group.length} network{group.length === 1 ? "" : "s"}</small></span></div>
                 {group.map((item) => <button className="bx-crypto-network" key={item.id} onClick={() => setRoute(item)}><span><strong>{item.network_name}</strong><small>{item.network_code}</small></span><b>{naira(item.rate_ngn_per_usd)} / USD <ArrowRight size={15} /></b></button>)}
               </article>)}

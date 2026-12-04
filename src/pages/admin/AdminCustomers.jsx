@@ -245,22 +245,22 @@ export default function AdminCustomers() {
           </div>
         ) : (
           <div className="admin-customers-table-wrap">
-            <table className="admin-customers-table">
-              <thead>
-                <tr>
-                  <th>Customer</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Role</th>
-                  <th>Status</th>
-                  <th></th>
+            <table className="admin-customers-table bx-responsive-records" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Customer</th>
+                  <th scope="col" role="columnheader">Email</th>
+                  <th scope="col" role="columnheader">Phone</th>
+                  <th scope="col" role="columnheader">Role</th>
+                  <th scope="col" role="columnheader">Status</th>
+                  <th scope="col" role="columnheader"></th>
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody role="rowgroup">
                 {visibleCustomers.map((customer) => (
-                  <tr key={customer.id}>
-                    <td>
+                  <tr role="row" key={customer.id}>
+                    <td data-label="Customer" role="cell">
                       <div className="admin-customer-person">
                         <div className="admin-customer-avatar">
                           {customer.firstName
@@ -281,34 +281,34 @@ export default function AdminCustomers() {
                       </div>
                     </td>
 
-                    <td>
+                    <td data-label="Email" role="cell">
                       <span className="admin-customer-contact">
                         <Mail size={13} />
                         {customer.email}
                       </span>
                     </td>
 
-                    <td>
+                    <td data-label="Phone" role="cell">
                       <span className="admin-customer-contact">
                         <Phone size={13} />
                         {customer.phone || "Not provided"}
                       </span>
                     </td>
 
-                    <td>
+                    <td data-label="Role" role="cell">
                       <span className="admin-customer-role">
                         <UserRound size={12} />
                         Customer
                       </span>
                     </td>
 
-                    <td>
+                    <td data-label="Status" role="cell">
                       <span className={`admin-customer-status ${String(customer.accountStatus || "active").toLowerCase()}`}>
                         {String(customer.accountStatus || "active").replaceAll("_", " ")}
                       </span>
                     </td>
 
-                    <td>
+                    <td data-label="Actions" role="cell">
                       <div className="admin-customer-actions">
                         <button
                           type="button"

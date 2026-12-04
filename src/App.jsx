@@ -65,7 +65,8 @@ function App() {
 
             <Route path="/customer/crypto" element={<CryptoWallet />} />
 
-            <Route path="/customer/orders" element={<CustomerOrders />} />
+            <Route path="/customer/orders" element={<CustomerOrders key="orders" />} />
+            <Route path="/customer/stack" element={<CustomerOrders key="stack" stackOnly />} />
 
             <Route path="/customer/profile" element={<CustomerProfile />} />
 

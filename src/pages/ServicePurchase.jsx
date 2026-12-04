@@ -526,6 +526,7 @@ export default function ServicePurchase() {
 
         {catalogueOnly && !isCheckoutPage && (
           <ShadexCataloguePanel
+            key={serviceId}
             serviceId={serviceId}
             selectedId={String(selectedCatalogueItem?.id || "")}
             onSelect={(item) => {

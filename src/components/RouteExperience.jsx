@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
+import { workspaceTheme } from "./ThemeToggle";
 
 const pageNames = {
   "/": "Your digital world, connected",
@@ -10,6 +11,7 @@ const pageNames = {
   "/customer": "Your overview",
   "/customer/services": "Everyday services",
   "/customer/orders": "Your purchases",
+  "/customer/stack": "My Stack",
   "/customer/crypto": "Crypto wallet",
   "/customer/profile": "Your profile",
   "/customer/settings": "Your settings",
@@ -18,8 +20,9 @@ const pageNames = {
 };
 // Keep navigation predictable, including on phones and when opening review dialogs.
 export default function RouteExperience() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   useEffect(() => {
+    document.documentElement.dataset.bxTheme = /^\/(customer|admin)(\/|$)/.test(pathname) ? workspaceTheme() : "dark";
     document.title = `BukzEx — ${pageNames[pathname] || (pathname.endsWith("/checkout") ? "Checkout" : "Choose your service")}`;
     if (hash)
       requestAnimationFrame(() =>
@@ -27,6 +30,7 @@ export default function RouteExperience() {
       );
     else window.scrollTo({ top: 0, behavior: "instant" });
   }, [pathname, hash]);
+  useEffect(() => { window.dispatchEvent(new Event("bukzex-route")); }, [pathname, search]);
 
   useEffect(() => {
     let activeDialog = null;

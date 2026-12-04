@@ -332,33 +332,31 @@ export default function AdminOrders() {
 
       <div className="admin-orders-card">
         <div className="admin-orders-table-wrap">
-          <table className="admin-orders-table">
-            <thead>
-              <tr>
-                <th>Order</th>
-                <th>Service</th>
-                <th>Amount</th>
-                <th>Date</th>
-                <th>Status</th>
-                <th>Supplier</th>
-                <th></th>
+          <table className="admin-orders-table bx-responsive-records" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Order</th>
+                <th scope="col" role="columnheader">Service</th>
+                <th scope="col" role="columnheader">Amount</th>
+                <th scope="col" role="columnheader">Date</th>
+                <th scope="col" role="columnheader">Status</th>
+                <th scope="col" role="columnheader">Supplier</th>
+                <th scope="col" role="columnheader"></th>
               </tr>
             </thead>
 
-            <tbody>
+            <tbody role="rowgroup">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan="7"
+                <tr role="row">
+                  <td role="cell" colSpan="7"
                     className="admin-orders-empty"
                   >
                     Loading orders...
                   </td>
                 </tr>
               ) : filteredOrders.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan="6"
+                <tr role="row">
+                  <td role="cell" colSpan="7"
                     className="admin-orders-empty"
                   >
                     <ShoppingBag size={32} />
@@ -370,14 +368,14 @@ export default function AdminOrders() {
                 </tr>
               ) : (
                 visibleOrders.map((order) => (
-                  <tr key={order.id}>
-                    <td>
+                  <tr role="row" key={order.id}>
+                    <td data-label="Order reference" role="cell">
                       <div className="admin-order-id">
                         {order.id || "—"}
                       </div>
                     </td>
 
-                    <td>
+                    <td data-label="Service" role="cell">
                       <div className="admin-order-service">
                         {order.serviceName ||
                           order.service ||
@@ -385,17 +383,17 @@ export default function AdminOrders() {
                       </div>
                     </td>
 
-                    <td>
+                    <td data-label="Amount" role="cell">
                       <strong>
                         {formatMoney(order.amount)}
                       </strong>
                     </td>
 
-                    <td>
+                    <td data-label="Date" role="cell">
                       {formatDate(order.createdAt)}
                     </td>
 
-                    <td>
+                    <td data-label="Status" role="cell">
                       <span
                         className={`admin-order-status ${statusClass(
                           order.status
@@ -405,7 +403,7 @@ export default function AdminOrders() {
                       </span>
                     </td>
 
-                    <td>
+                    <td data-label="Supplier status" role="cell">
                       <div className="admin-order-supplier-cell">
                         <span className={`admin-order-supplier-status ${order.supplier_status ? "reported" : ""}`}>
                           {order.supplier_status || (order.provider === "ShadexGoLtd" ? "Awaiting update" : "—")}
@@ -414,7 +412,7 @@ export default function AdminOrders() {
                       </div>
                     </td>
 
-                    <td>
+                    <td data-label="Actions" role="cell">
                       <div className="admin-order-row-actions">
                       <button
                         type="button"

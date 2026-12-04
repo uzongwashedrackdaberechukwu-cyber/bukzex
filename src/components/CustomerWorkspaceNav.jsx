@@ -1,6 +1,7 @@
 import {
   Home,
   Layers3,
+  LayoutGrid,
   ShoppingBag,
   UserRound,
   Bitcoin,
@@ -9,16 +10,20 @@ import {
   ArrowUpRight,
   Headphones,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 import Brand from "./Brand";
+import ThemeToggle from "./ThemeToggle";
+import { logoutUser } from "../services/auth";
 const items = [
   { id: "home", label: "Overview", to: "/customer", icon: Home },
   {
     id: "services",
     label: "Services",
     to: "/customer/services",
-    icon: Layers3,
+    icon: LayoutGrid,
   },
+  { id: "stack", label: "My Stack", to: "/customer/stack", icon: Layers3 },
   {
     id: "orders",
     label: "Purchases",
@@ -43,6 +48,15 @@ export default function CustomerWorkspaceNav({
   name = "",
   onLogout,
 }) {
+  const navigate = useNavigate();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const signOut = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try { if (onLogout) await onLogout(); else { await logoutUser(); navigate("/login", {replace:true}); } }
+    catch { window.alert("Could not sign out. Please try again."); }
+    finally { setLoggingOut(false); }
+  };
   return (
     <>
       <aside className="bx-customer-rail" aria-label="Account navigation">
@@ -103,18 +117,13 @@ export default function CustomerWorkspaceNav({
               <small>Your BukzEx workspace</small>
             </div>
           </div>
-          {onLogout && (
-            <button type="button" onClick={onLogout}>
-              <LogOut size={16} /> Sign out
-            </button>
-          )}
+          <ThemeToggle />
+          <button type="button" onClick={signOut} disabled={loggingOut}><LogOut size={16} /> Sign out</button>
         </div>
       </aside>
       <header className="bx-customer-mobilebar">
         <Brand to="/customer" />
-        <Link to="/customer/settings" aria-label="Account settings">
-          <Settings size={20} />
-        </Link>
+        <div className="bx-mobile-actions"><ThemeToggle /><Link to="/customer/settings" aria-label="Account settings"><Settings size={19} /></Link><button type="button" onClick={signOut} disabled={loggingOut} aria-label="Sign out"><LogOut size={19} /></button></div>
       </header>
       <nav
         className="bx-customer-mobile-nav"
@@ -129,7 +138,7 @@ export default function CustomerWorkspaceNav({
           >
             <Icon size={20} />
             <span>
-              {id === "crypto"
+              {id === "home" ? "Home" : id === "stack" ? "Stack" : id === "orders" ? "Orders" : id === "crypto"
                 ? "Crypto"
                 : id === "profile"
                   ? "Profile"

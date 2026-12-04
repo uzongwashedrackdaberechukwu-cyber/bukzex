@@ -37,6 +37,7 @@ import AdminServices from "./AdminServices";
 import AdminTransactions from "./AdminTransactions";
 import AdminCrypto from "./AdminCrypto";
 import AdminSettings from "./AdminSettings";
+import ThemeToggle from "../../components/ThemeToggle";
 
 
 const navigation = [
@@ -62,7 +63,7 @@ const navigation = [
   },
   {
     id: "services",
-    label: "Services",
+    label: "Provider catalogue",
     icon: Layers3,
   },
   {
@@ -140,6 +141,7 @@ export default function AdminDashboard() {
   const [activeSection, setActiveSection] =
     useState("overview");
 
+  const [catalogueDraft, setCatalogueDraft] = useState({dirty:false,busy:false});
   const [customers, setCustomers] = useState([]);
   const [deposits, setDeposits] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -191,12 +193,20 @@ export default function AdminDashboard() {
     loadOverview();
   }, []);
 
+  function canLeaveCatalogue() {
+    if (activeSection !== "services") return true;
+    if (catalogueDraft.busy) { window.alert("Catalogue save in progress."); return false; }
+    return !catalogueDraft.dirty || window.confirm("Leave and discard unsaved catalogue changes?");
+  }
+
   async function handleLogout() {
+    if (!canLeaveCatalogue()) return;
     await logoutUser();
     navigate("/login", { replace: true });
   }
 
   function selectSection(section) {
+    if (section !== activeSection && !canLeaveCatalogue()) return;
     setActiveSection(section);
     setMobileOpen(false);
   }
@@ -337,6 +347,7 @@ export default function AdminDashboard() {
 
           <div className="admin-topbar-health"><span /> Live operations</div>
 
+          <ThemeToggle />
           <div className="admin-user">
             <div className="admin-user-avatar">
               {session?.firstName?.charAt(0) || "A"}
@@ -678,7 +689,7 @@ export default function AdminDashboard() {
           )}
 
           {activeSection === "services" && (
-            <AdminServices />
+            <AdminServices onDraftState={setCatalogueDraft} />
           )}
 
           {activeSection === "transactions" && (

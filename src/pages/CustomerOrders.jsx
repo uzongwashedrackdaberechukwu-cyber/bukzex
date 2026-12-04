@@ -22,6 +22,7 @@ import ServiceBrandMark from "../components/ServiceBrandMark";
 import CustomerWorkspaceNav from "../components/CustomerWorkspaceNav";
 import { socialDisplayStatus, socialTargetError } from "../../bukzex-shadex-catalog-worker/src/social-boost.js";
 import "../components/SocialBoostCheckout.css";
+import { isStackOrder, stackStatus, orderDate } from "../lib/stack-status";
 import { friendlyErrorMessage, purchaseErrorMessage } from "../lib/customer-errors";
 
 const orderStatus = (order) => order?.service_key === "social" ? socialDisplayStatus(order) : order?.status || "pending";
@@ -36,7 +37,7 @@ function formatAmount(value) {
 function formatDate(value) {
   if (!value) return "—";
 
-  const date = new Date(value);
+  const date = new Date(orderDate(value));
 
   if (Number.isNaN(date.getTime())) {
     return "—";
@@ -252,7 +253,7 @@ function getOtpLink(order) {
   return `https://wa.me/2349161791736?text=${encodeURIComponent(message)}`;
 }
 
-export default function CustomerOrders() {
+export default function CustomerOrders({ stackOnly = false }) {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -262,13 +263,21 @@ export default function CustomerOrders() {
   const [activeFilter, setActiveFilter] = useState("all");
   const [visiblePasswords, setVisiblePasswords] = useState({});
 
+  const [now, setNow] = useState(() => Date.now());
+  const [visibleCount, setVisibleCount] = useState(12);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  const scopedOrders = stackOnly ? orders.filter(isStackOrder) : orders;
+  const lifecycle = (order) => stackStatus(order, isPaidOrder(order), now);
+  const stackCounts = Object.fromEntries(["active", "expiring", "ended", "pending", "unknown"].map(key => [key, scopedOrders.filter(order => lifecycle(order).bucket === key).length]));
   const normalizedQuery = orderQuery.trim().toLowerCase();
-  const filteredOrders = orders.filter((order) => {
-    const statusClass = getStatusClass(orderStatus(order));
+  const filteredOrders = scopedOrders.filter((order) => {
+    const statusClass = stackOnly ? lifecycle(order).bucket : getStatusClass(orderStatus(order));
     const searchable = [
       order.serviceName, order.service, order.id, order.orderId,
-      orderStatus(order), order.payment_status, order.service_key, order.provider, order.target_link, order.platform,
-      order.supplier_order_id, order.supplier_status,
+      orderStatus(order), order.payment_status, order.service_key, order.target_link, order.platform,
     ].filter(Boolean).join(" ").toLowerCase();
 
     return (activeFilter === "all" || statusClass === activeFilter)
@@ -295,6 +304,7 @@ export default function CustomerOrders() {
         : result?.orders || result?.data || [];
 
       const waiting = (Array.isArray(data) ? data : []).filter((order) => {
+        if (stackOnly && !isStackOrder(order)) return false;
         if (order?.provider !== "ShadexGoLtd") return false;
         const serviceKey = String(order?.service_key || "");
         const status = String(order?.status || "").toLowerCase();
@@ -344,7 +354,7 @@ export default function CustomerOrders() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [stackOnly]);
 
   useEffect(() => {
     loadOrders();
@@ -368,8 +378,8 @@ export default function CustomerOrders() {
 
   return (
     <>
-      <CustomerWorkspaceNav current="orders" />
-      <main className="customer-orders-page">
+      <CustomerWorkspaceNav current={stackOnly ? "stack" : "orders"} />
+      <main className={`customer-orders-page ${stackOnly ? "bx-stack-page" : ""}`}>
       <div className="customer-orders-header">
         <div>
           <Link
@@ -380,18 +390,18 @@ export default function CustomerOrders() {
             Back to Dashboard
           </Link>
 
-          <span className="customer-orders-eyebrow">ACCOUNT ACTIVITY</span>
+          <span className="customer-orders-eyebrow">{stackOnly ? "YOUR SUBSCRIPTIONS" : "ACCOUNT ACTIVITY"}</span>
 
-          <h1>Purchases &amp; orders</h1>
+          <h1>{stackOnly ? "My Stack" : "Purchases & orders"}</h1>
 
           <p>
-            Track payment, delivery and verification details for your purchases.
+            {stackOnly ? "Manage digital plans and number rentals, access details and expiry dates." : "Track payment, delivery and verification details for your purchases."}
           </p>
         </div>
 
         <div className="customer-orders-header-actions">
-          <Link to="/customer/services" className="customer-orders-browse">
-            <ShoppingBag size={15} /> Browse services
+          <Link to={stackOnly ? "/customer/services/marketplace" : "/customer/services"} className="customer-orders-browse">
+            <ShoppingBag size={15} /> {stackOnly ? "Browse plans" : "Browse services"}
           </Link>
           <button
             type="button"
@@ -409,35 +419,39 @@ export default function CustomerOrders() {
       </div>
 
       <section className="customer-orders-tools" aria-label="Order overview and filters">
-        <div className="customer-orders-stats">
+        <nav className="bx-order-tabs" aria-label="Purchase workspaces">
+          <Link to="/customer/orders" aria-current={!stackOnly ? "page" : undefined}>All purchases</Link>
+          <Link to="/customer/stack" aria-current={stackOnly ? "page" : undefined}>My Stack</Link>
+        </nav>
+        {stackOnly ? <div className="bx-stack-stats">{[["active","Active"],["expiring","Expiring ≤7 days"],["ended","Ended"],["pending","Pending"],["unknown","Expiry unknown"]].map(([key,label]) => <button type="button" key={key} aria-pressed={activeFilter === key} onClick={() => { setActiveFilter(key); setVisibleCount(12); }}><strong>{loading ? "—" : stackCounts[key]}</strong><small>{label}</small></button>)}</div> : <div className="customer-orders-stats">
           <div><small>TOTAL</small><strong>{orders.length}</strong></div>
           <div><small>PENDING</small><strong>{pendingCount}</strong></div>
           <div><small>COMPLETED</small><strong>{completedCount}</strong></div>
           <div><small>FAILED / REFUNDED</small><strong>{failedCount}</strong></div>
-        </div>
+        </div>}
         <label className="customer-orders-search">
           <Search size={17} aria-hidden="true" />
           <input
             type="search"
             value={orderQuery}
-            onChange={(event) => setOrderQuery(event.target.value)}
+            onChange={(event) => { setOrderQuery(event.target.value); setVisibleCount(12); }}
             placeholder="Search service or order ID"
             aria-label="Search purchases"
           />
         </label>
         <div className="customer-orders-filters" aria-label="Filter orders">
-          {[
+          {(stackOnly ? [["all", "All"], ["active", "Active"], ["expiring", "Expiring"], ["ended", "Ended"], ["pending", "Pending"], ["unknown", "Expiry unknown"]] : [
             ["all", "All"],
             ["pending", "Pending"],
             ["success", "Completed"],
             ["failed", "Failed"],
-          ].map(([value, label]) => (
+          ]).map(([value, label]) => (
             <button
               type="button"
               key={value}
               className={activeFilter === value ? "active" : ""}
               aria-pressed={activeFilter === value}
-              onClick={() => setActiveFilter(value)}
+              onClick={() => { setActiveFilter(value); setVisibleCount(12); }}
             >
               {label}
             </button>
@@ -460,20 +474,20 @@ export default function CustomerOrders() {
           />
           <p>Loading orders...</p>
         </div>
-      ) : orders.length === 0 ? (
+      ) : scopedOrders.length === 0 ? (
         <div className="customer-orders-empty">
           <div className="customer-orders-empty-icon">
             <ShoppingBag size={25} />
           </div>
 
-            <h2>Your purchases start here</h2>
+            <h2>{stackOnly ? "Your subscription stack starts here" : "Your purchases start here"}</h2>
 
           <p>
-            Your completed and pending purchases will appear here.
+            {stackOnly ? "Digital subscriptions and number rentals will appear here after purchase." : "Your completed and pending purchases will appear here."}
           </p>
 
           <Link
-            to="/customer/services"
+            to={stackOnly ? "/customer/services/marketplace" : "/customer/services"}
             className="customer-orders-shop"
           >
             Browse Services
@@ -488,19 +502,14 @@ export default function CustomerOrders() {
         </div>
       ) : (
         <div className="customer-orders-list">
-          {filteredOrders.map((order, index) => {
+          {filteredOrders.slice(0, visibleCount).map((order, index) => {
             const status = orderStatus(order);
             const serviceKey = String(order.service_key || "").toLowerCase();
-            const displayStatus =
-              serviceKey === "marketplace"
-                ? (order.subscription_status || order.supplier_status || status)
-                : status;
-            const statusClass = getStatusClass(displayStatus);
+            const info = isStackOrder(order) ? lifecycle(order) : null;
+            const displayStatus = info ? info.label : status;
+            const statusClass = info ? (["active", "expiring"].includes(info.bucket) ? "success" : info.bucket === "ended" ? "failed" : "pending") : getStatusClass(displayStatus);
             const orderKey = String(order.id || order.orderId || index);
-            const accessFields = getCustomerAccessDetails(order);
-            const isSupplierOrder = Boolean(
-              order.provider || order.supplier_name || order.supplier_order_id || order.supplier_status
-            );
+            const accessFields = info?.access ? getCustomerAccessDetails(order) : [];
 
             return (
               <article
@@ -526,6 +535,13 @@ export default function CustomerOrders() {
                     </span>
                   </div>
 
+                  {info && <div className="bx-stack-lifecycle">
+                    <span>{Number.isFinite(info.end) ? `Ends ${formatDate(info.end)}` : "Expiry not supplied"}</span>
+                    {info.access && info.days !== null && <strong>{info.days} {info.days === 1 ? "day" : "days"} left</strong>}
+                    {info.access && info.progress !== null && <div className="bx-stack-progress" role="progressbar" aria-label="Subscription time remaining" aria-valuenow={info.progress} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${info.progress}%`}} /></div>}
+                  </div>}
+                  <details className="bx-order-disclosure" onToggle={event => { if (!event.currentTarget.open) setVisiblePasswords(current => current[orderKey] ? {...current, [orderKey]: false} : current); }}>
+                    <summary>{info?.access ? "Access details & receipt" : "Order details & actions"}</summary>
                   <div className="customer-order-details">
                     <span>
                       Order ID:{" "}
@@ -555,7 +571,7 @@ export default function CustomerOrders() {
                     </span>
                   </div>
 
-                  {isPaidOrder(order) && serviceKey === "marketplace" && (
+                  {info?.access && serviceKey === "marketplace" && (
                     <section
                       className="customer-order-access-card"
                       aria-label="Service access details"
@@ -681,7 +697,7 @@ export default function CustomerOrders() {
                     {order.delivery_checked_at && <small>Last supplier check: {formatDate(order.delivery_checked_at)}</small>}
                     <a href={getOtpLink(order)} target="_blank" rel="noopener noreferrer" className="customer-order-otp-link"><MessageCircle size={16} /> Get delivery help</a>
                   </section>}
-                  {isPaidOrder(order) ? (
+                  {isPaidOrder(order) && (!info || info.access) ? (
                     ["marketplace", "social"].includes(serviceKey) ? null :
                     order.service_key === "email_verification" ? (
                       <div className="customer-order-fulfillment">
@@ -705,7 +721,7 @@ export default function CustomerOrders() {
                       </div>
                     )
                   ) : serviceKey !== "social" && (
-                    <p className="customer-order-locked-details">Service details and OTP support appear here after payment is confirmed and the order is fulfilled.</p>
+                    <p className="customer-order-locked-details">{info?.bucket === "ended" ? "This subscription is ended or inactive. Access details are hidden." : "Service details appear after payment is confirmed and the order is fulfilled."}</p>
                   )}
                   {canIssueReceipt(order) && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 14 }}>
@@ -731,10 +747,16 @@ export default function CustomerOrders() {
                       {deletingId === String(order.id || order.orderId) ? "Deleting…" : "Delete unpaid request"}
                     </button>
                   )}
+                  </details>
+                  {info && <div className="bx-stack-actions">
+                    <Link to={`/customer/services/${serviceKey}`}>Browse {serviceKey === "rental" ? "rentals" : "plans"}</Link>
+                    <a href={getOtpLink({...order, login_email: undefined, service_email: undefined, serviceEmail: undefined, fulfillment: undefined, credentials: undefined, email_address: undefined})} target="_blank" rel="noopener noreferrer">Get support</a>
+                  </div>}
                 </div>
               </article>
             );
           })}
+          {filteredOrders.length > visibleCount && <button type="button" className="bx-more" onClick={() => setVisibleCount(count => count + 12)}>Show more ({filteredOrders.length - visibleCount} remaining)</button>}
         </div>
       )}
       <WhatsAppSupport />

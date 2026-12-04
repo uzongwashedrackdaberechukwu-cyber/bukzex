@@ -320,23 +320,23 @@ export default function AdminDeposits() {
           </div>
         ) : (
           <div className="admin-deposits-table-wrap">
-            <table className="admin-deposits-table">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Customer</th>
-                  <th>Amount</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th></th>
+            <table className="admin-deposits-table bx-responsive-records" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Reference</th>
+                  <th scope="col" role="columnheader">Customer</th>
+                  <th scope="col" role="columnheader">Amount</th>
+                  <th scope="col" role="columnheader">Date</th>
+                  <th scope="col" role="columnheader">Status</th>
+                  <th scope="col" role="columnheader"></th>
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody role="rowgroup">
                 {visibleDeposits.map(
                   (deposit) => (
-                    <tr key={deposit.id}>
-                      <td>
+                    <tr role="row" key={deposit.id}>
+                      <td data-label="Reference" role="cell">
                         <strong className="deposit-reference">
                           {deposit.reference ||
                             "No reference"}
@@ -347,14 +347,14 @@ export default function AdminDeposits() {
                         </small>
                       </td>
 
-                      <td>
+                      <td data-label="Customer" role="cell">
                         {deposit.customerName ||
                           deposit.customer ||
                           deposit.email ||
                           "Customer"}
                       </td>
 
-                      <td>
+                      <td data-label="Amount" role="cell">
                         <strong>
                           {formatAmount(
                             deposit.amount
@@ -362,13 +362,13 @@ export default function AdminDeposits() {
                         </strong>
                       </td>
 
-                      <td>
+                      <td data-label="Date" role="cell">
                         {formatDate(
                           deposit.createdAt
                         )}
                       </td>
 
-                      <td>
+                      <td data-label="Status" role="cell">
                         <span
                           className={`deposit-status ${statusClass(
                             deposit.status
@@ -381,7 +381,7 @@ export default function AdminDeposits() {
                         </span>
                       </td>
 
-                      <td>
+                      <td data-label="Actions" role="cell">
                         <button
                           type="button"
                           className="admin-deposit-view"

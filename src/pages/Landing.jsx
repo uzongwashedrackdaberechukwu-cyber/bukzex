@@ -165,6 +165,7 @@ export default function Landing() {
               <Link className="bx-button" to="/signup">
                 Create your BukzEx account <ArrowUpRight size={18} />
               </Link>
+              <Link className="bx-hero-signin" to="/login">Already a customer? Sign in <ArrowRight size={16} /></Link>
               <a className="sf-link" href="#services">
                 Discover our services <ArrowRight size={17} />
               </a>

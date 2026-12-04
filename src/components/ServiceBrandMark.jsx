@@ -34,7 +34,7 @@ const brands = [
   [/whatsapp/i, FaWhatsapp, "#6fdda1"],
   [/telegram/i, FaTelegramPlane, "#8accff"],
   [/google|gmail/i, FaGoogle, "#9ebfff"],
-  [/apple/i, FaApple, FaRobot, "#e4edf7"],
+  [/apple/i, FaApple, "#e4edf7"],
   [/chatgpt|openai/i, FaRobot, "#8bd7bc"],
   [/binance/i, SiBinance, "#e6ca75"],
   [/(^|\W)x(\W|$)|twitter/i, SiX, "#e6edf7"],

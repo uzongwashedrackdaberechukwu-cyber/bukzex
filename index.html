@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BukzEx — Your digital world, connected</title>
     <meta name="description" content="Airtime, data, bills, digital subscriptions, virtual numbers and crypto. Manage your everyday digital services in one BukzEx account." />
@@ -52,15 +52,21 @@ if ("serviceWorker" in navigator) {
     <script id="bukzex-install-handler">
       (() => {
         const button = document.getElementById("bukzex-install-button");
-        const installLink = new URLSearchParams(location.search).get("install") === "1";
+        const explicitInstall = () => new URLSearchParams(location.search).get("install") === "1";
         const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
         if (standalone) return;
         let installPrompt = null;
-        if (installLink) button.hidden = false;
+        let installed = false;
+        function updateInstallButton() {
+          const publicPage = location.pathname === "/";
+          button.hidden = installed || !publicPage || (!explicitInstall() && !installPrompt);
+        }
+        updateInstallButton();
+        window.addEventListener("bukzex-route", updateInstallButton);
         window.addEventListener("beforeinstallprompt", (event) => {
           event.preventDefault();
           installPrompt = event;
-          button.hidden = false;
+          updateInstallButton();
         });
         button.addEventListener("click", async () => {
           if (!installPrompt) {
@@ -69,10 +75,11 @@ if ("serviceWorker" in navigator) {
           }
           await installPrompt.prompt();
           const choice = await installPrompt.userChoice;
-          if (choice.outcome === "accepted") button.hidden = true;
+          if (choice.outcome === "accepted") installed = true;
           installPrompt = null;
+          updateInstallButton();
         });
-        window.addEventListener("appinstalled", () => { button.hidden = true; });
+        window.addEventListener("appinstalled", () => { installed = true; updateInstallButton(); });
       })();
     </script>
   </body>
