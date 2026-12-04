@@ -22,7 +22,7 @@ import ServiceBrandMark from "../components/ServiceBrandMark";
 import CustomerWorkspaceNav from "../components/CustomerWorkspaceNav";
 import { socialDisplayStatus, socialTargetError } from "../../bukzex-shadex-catalog-worker/src/social-boost.js";
 import "../components/SocialBoostCheckout.css";
-import { isStackOrder, stackStatus, orderDate } from "../lib/stack-status";
+import { isStackOrder, stackStatus, orderDate, formatRemaining } from "../lib/stack-status";
 import { friendlyErrorMessage, purchaseErrorMessage } from "../lib/customer-errors";
 
 const orderStatus = (order) => order?.service_key === "social" ? socialDisplayStatus(order) : order?.status || "pending";
@@ -537,8 +537,9 @@ export default function CustomerOrders({ stackOnly = false }) {
 
                   {info && <div className="bx-stack-lifecycle">
                     <span>{Number.isFinite(info.end) ? `Ends ${formatDate(info.end)}` : "Expiry not supplied"}</span>
-                    {info.access && info.days !== null && <strong>{info.days} {info.days === 1 ? "day" : "days"} left</strong>}
-                    {info.access && info.progress !== null && <div className="bx-stack-progress" role="progressbar" aria-label="Subscription time remaining" aria-valuenow={info.progress} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${info.progress}%`}} /></div>}
+                    {info.access && info.days !== null && <strong>{formatRemaining(info.end, now)}</strong>}
+                    {info.access && info.progress !== null && <div className="bx-stack-progress" role="progressbar" aria-label="Subscription period used" aria-valuenow={info.progress} aria-valuemin={0} aria-valuemax={100}><span style={{width: `${info.progress}%`}} /></div>}
+                    {info.access && info.progress !== null && <small className="bx-stack-used">{info.progress}% of subscription period used</small>}
                   </div>}
                   <details className="bx-order-disclosure" onToggle={event => { if (!event.currentTarget.open) setVisiblePasswords(current => current[orderKey] ? {...current, [orderKey]: false} : current); }}>
                     <summary>{info?.access ? "Access details & receipt" : "Order details & actions"}</summary>

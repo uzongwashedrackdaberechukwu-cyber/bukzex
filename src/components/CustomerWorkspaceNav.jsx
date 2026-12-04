@@ -129,7 +129,7 @@ export default function CustomerWorkspaceNav({
         className="bx-customer-mobile-nav"
         aria-label="Mobile account navigation"
       >
-        {items.map(({ id, label, to, icon: Icon }) => (
+        {items.filter(item => !["stack", "orders"].includes(item.id)).map(({ id, label, to, icon: Icon }) => (
           <Link
             key={id}
             to={to}
@@ -138,7 +138,7 @@ export default function CustomerWorkspaceNav({
           >
             <Icon size={20} />
             <span>
-              {id === "home" ? "Home" : id === "stack" ? "Stack" : id === "orders" ? "Orders" : id === "crypto"
+              {id === "home" ? "Home" : id === "crypto"
                 ? "Crypto"
                 : id === "profile"
                   ? "Profile"

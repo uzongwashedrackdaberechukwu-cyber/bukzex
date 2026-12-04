@@ -8,6 +8,17 @@ export function orderDate(value) {
   if (typeof date === "object" && !(date instanceof Date)) return NaN;
   return new Date(date).getTime();
 }
+export function formatRemaining(end, now = Date.now()) {
+  if (!Number.isFinite(end)) return "Expiry unknown";
+  const ms = end - now;
+  if (ms <= 0) return "Expired";
+  if (ms < 60000) return "Less than 1 min left";
+  const minutes = Math.floor(ms / 60000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes % 1440 / 60);
+  const mins = minutes % 60;
+  return days ? `${days}d ${hours}h left` : `${hours}h ${mins}m left`;
+}
 export function stackStatus(order, paid, now = Date.now()) {
   const states = [order?.status, order?.payment_status, order?.fulfillment_status, order?.subscription_status]
     .map(value => String(value || "").trim().toLowerCase());
@@ -16,7 +27,7 @@ export function stackStatus(order, paid, now = Date.now()) {
   const ended = states.some(s => ["expired", "suspended", "cancelled", "canceled", "inactive", "refunded", "failed", "rejected"].includes(s));
   const days = Number.isFinite(end) ? Math.max(0, Math.ceil((end - now) / 86400000)) : null;
   const progress = Number.isFinite(start) && Number.isFinite(end) && end > start
-    ? Math.round(Math.max(0, Math.min(1, (end - now) / (end - start))) * 100) : null;
+    ? Math.floor(Math.max(0, Math.min(1, (now - start) / (end - start))) * 100) : null;
   const good = ["active", "completed", "complete", "success", "successful", "fulfilled", "delivered"];
   const subscription = String(order?.subscription_status || "").trim().toLowerCase();
   const delivery = String(order?.fulfillment_status || "").trim().toLowerCase();
